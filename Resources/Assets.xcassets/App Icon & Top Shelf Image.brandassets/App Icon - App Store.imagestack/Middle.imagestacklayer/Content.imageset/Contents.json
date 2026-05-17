@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "IconMiddle-AppStore.png",
+      "idiom" : "tv"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

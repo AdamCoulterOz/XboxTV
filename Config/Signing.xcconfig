@@ -1,0 +1,6 @@
+// Shared signing indirection.
+//
+// LocalSigning.xcconfig is intentionally gitignored. Create it locally with:
+// DEVELOPMENT_TEAM = <your Apple Developer Team ID>
+
+#include? "LocalSigning.xcconfig"

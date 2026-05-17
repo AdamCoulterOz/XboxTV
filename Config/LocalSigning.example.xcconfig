@@ -1,0 +1,2 @@
+// Copy this file to LocalSigning.xcconfig and fill in your Apple Developer Team ID.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

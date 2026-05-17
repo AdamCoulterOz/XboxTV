@@ -1,0 +1,51 @@
+{
+  "results": {
+    "array": {
+      "details": {
+        "earlyAccessProductIds": {
+          "array": "null"
+        },
+        "hasEntitlement": "bool",
+        "isFreeInStore": "bool",
+        "maxSessionLengthInSeconds": "number",
+        "productId": "string",
+        "programs": {
+          "array": "string"
+        },
+        "supportedInputTypes": {
+          "array": "string"
+        },
+        "supportedTabs": {
+          "variants": [
+            "null",
+            {
+              "array": {
+                "id": "string",
+                "layoutVersion": "string",
+                "manifestVersion": "string",
+                "tabVersion": "string"
+              }
+            }
+          ]
+        },
+        "supportsInAppPurchases": "bool",
+        "userPrograms": {
+          "array": {
+            "variants": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "userSubscriptions": {
+          "array": "string"
+        },
+        "xboxTitleId": "number"
+      },
+      "titleHistory": {
+        "lastTimePlayed": "string"
+      },
+      "titleId": "string"
+    }
+  }
+}
