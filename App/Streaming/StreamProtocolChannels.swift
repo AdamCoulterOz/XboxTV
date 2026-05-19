@@ -286,9 +286,14 @@ actor ControlChannel {
         guard JSONSerialization.isValidJSONObject(object),
               let data = try? JSONSerialization.data(withJSONObject: object),
               let text = String(data: data, encoding: .utf8) else {
+            onDiagnosticEvent("control.send.invalidJSON", [:])
             return
         }
-        try? await client?.sendString(channel: .control, text: text)
+        do {
+            try await client?.sendString(channel: .control, text: text)
+        } catch {
+            onDiagnosticEvent("control.send.failed", ["error": error.localizedDescription])
+        }
     }
 }
 
@@ -465,9 +470,14 @@ actor MessageChannel {
         guard JSONSerialization.isValidJSONObject(object),
               let data = try? JSONSerialization.data(withJSONObject: object),
               let text = String(data: data, encoding: .utf8) else {
+            onDiagnosticEvent("message.send.invalidJSON", [:])
             return
         }
-        try? await client?.sendString(channel: .message, text: text)
+        do {
+            try await client?.sendString(channel: .message, text: text)
+        } catch {
+            onDiagnosticEvent("message.send.failed", ["error": error.localizedDescription])
+        }
     }
 
     private static func approximatePhysicalMillimeters(for dimensions: StreamDimensions) -> (horizontal: Int, vertical: Int) {

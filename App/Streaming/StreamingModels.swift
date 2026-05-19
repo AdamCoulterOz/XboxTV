@@ -160,11 +160,14 @@ struct StreamConfigurationStatus: Sendable, Equatable {
 
 struct AppleTVStreamProfile: Sendable, Equatable {
     let dimensions = StreamDimensions(width: 2560, height: 1440)
-    let deviceInfoDisplayDimensions = StreamDimensions(width: 4096, height: 2160)
+    let deviceInfoDisplayDimensions = StreamDimensions(width: 3024, height: 1964)
     let userRequestedResolutionAlias = "1440"
     let preferredFrameRate = 60
-    let locale = "en-US"
-    let clientOSName = "tizen"
+    let locale = "en-GB"
+    let clientOSName = "macOS"
+    let clientOSVersion = "10.15.7"
+    let clientHardwareMake = "Apple"
+    let clientBrowserVersion = "148.0.0.0"
     let preferIPv6 = true
     let keyframeIntervalSeconds = 2
     let stereoAudioEnabled = true

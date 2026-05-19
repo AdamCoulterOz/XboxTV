@@ -8,35 +8,37 @@ XboxTV is a clean tvOS 26 SwiftUI app for personal Apple TV Xbox cloud gaming ex
 
 - Active working repo: `XboxTV`. Do not continue XboxTV work from the cloned Stratix repo; Stratix is frozen as a reference install/app only.
 - App target: `Xbox`
-- Display name: `Xbox`
+- Display name: `Xbox TV`
 - Bundle identifier: `au.adamcoulter.xbox`
 - Deployment target: tvOS 26.0
 - Source of truth for the Xcode project: `project.yml`
 - Generated project: `XboxTV.xcodeproj`
 - Signing indirection: `Config/Signing.xcconfig` is tracked and optionally includes gitignored `Config/LocalSigning.xcconfig` for the local Apple Developer team id.
 - App icon/top shelf assets: `Resources/Assets.xcassets/App Icon & Top Shelf Image.brandassets`
-- WebRTC dependency: `ThirdParty/WebRTC/WebRTC.xcframework`
-- WebRTC compile flag: `-DWEBRTC_AVAILABLE`
+- Mandatory WebRTC dependency: `ThirdParty/WebRTC/WebRTC.xcframework`
 
 ## Current Operational Status
 
 - Latest Release device build succeeded and was installed/launched on the living-room Apple TV.
-- The latest deployed build includes the explicit xCloud `1440` resolution alias, web-client-shaped dimensions message, SDP answer envelope parsing, negotiated input protocol version handling, frame metadata feedback, and stream configuration shape logging.
-- Fresh Halo MCC launch after that deployment authenticated against `AUSTRALIAEAST` and the `eau.core.gssv-play-prod.xboxlive.com` host.
+- The latest deployed build aligns the xCloud session-start envelope with the current `play.xbox.com` browser shape while still requesting the explicit xCloud `1440` resolution alias, web-client-shaped dimensions message, SDP answer envelope parsing, negotiated input protocol version handling, frame metadata feedback, and stream configuration shape logging.
+- The current session-start device signal is browser-like: `clientAppId=play.xbox.com`, Chrome browser metadata, `macOS 10.15.7`, Apple hardware metadata, `3024x1964` display dimensions, no `X-Gssv-Client` header, 22-character client session ids, empty `fallbackRegionNames`, `locale=en-GB`, and the current minimal web settings shape.
+- Live Chrome-extension observation of Cyberpunk 2077 on `play.xbox.com` confirmed a real promoted 1440p stream: the page overlay reported 1440p and the video element reported `2560x1440` frames after initially spending time at 1080p.
+- Fresh Cyberpunk 2077 launch on XboxTV authenticated against `AUSTRALIAEAST` and the `eau.core.gssv-play-prod.xboxlive.com` host.
 - The stream configuration endpoint returned HTTP 200 with shape `clientStreamingConfigOverrides`, `keepAlivePulseInSeconds`, `serverDetails`, and `timeoutForNoConnectionSeconds`; the parsed override shape was `chatConfiguration` and `nqiConfiguration` only.
 - SDP negotiation succeeded with `status=success`, `sdpType=answer`, `inputVersion=10`, `controlVersion=3`, `messageVersion=1`, and no reliable/unreliable input versions because the current request keeps `useUnreliableInput=false`.
-- The app sent message-channel dimensions with preferred size `2560x1440`, physical size approximately `677x380`, and `supportsCustomResolution=true`.
-- The app sent control-channel `VideoPreference` for `2560x1440@60` and `userRequestedResolutionUpdate` with `resolutionAlias=1440`.
-- Despite the explicit request, the first rendered video frame in the fresh deployment run was still `1920x1080`, pixel format `420v`, via the direct sample-buffer renderer. This means the current 1440p blocker is not the renderer surface and is not a missing late control-channel alias by itself.
-- No `input.serverMetadata` dimension log was observed before the console run was interrupted. Re-check this on the next attached run.
-- No local console process is intentionally left attached. The Apple TV app may still be running independently.
+- XboxTV sent message-channel dimensions with preferred size `2560x1440`, physical size approximately `677x380`, and `supportsCustomResolution=true`.
+- XboxTV sent control-channel `VideoPreference` for `2560x1440@60` and `userRequestedResolutionUpdate` with `resolutionAlias=1440`.
+- Cyberpunk 2077 validation reproduced the browser-style promotion path: XboxTV received a `2560x1440` first frame, immediately dropped to `1920x1080` on frame 2, stayed at 1080p through frame 1800, then promoted back to `2560x1440` at frame 2383 and remained 1440p through later probes.
+- The current 1440p path is therefore not a renderer limitation and not a simple first-frame allocation failure. Validation must watch later frame-dimension transitions before concluding a session failed to reach 1440p.
+- A local `devicectl --console` process may be attached during live stream validation. Detach it before ending a thread unless the user explicitly asks to keep the live console running.
 
 ## Outstanding Streaming Actions
 
 - Keep the direct sample-buffer renderer as the active video path; it is producing non-black video and should not be the next suspected 1440p blocker.
-- Next 1440p investigation should focus on earlier allocation and capability signals: session-start body/header shape, exact Microsoft web-client device information for 1440, whether `osName=tizen` is only a 1080p-HQ hint, whether a different `userRequestedResolutionAlias` timing is required, and whether `/configuration` or SDP answer fields expose a server-side video cap.
+- Treat 1080p during the first several dozen seconds as inconclusive for 1440p-capable titles. Cyberpunk 2077 can promote after startup once the session is stable.
+- If 1440p regresses, compare against the current browser-like session-start profile first, then investigate whether the browser sends additional quality/NQI telemetry that affects promotion timing.
 - Retrieve or reattach fresh `stream-diagnostics.jsonl` evidence for any future run before changing protocol assumptions.
-- If testing another stream-protocol patch, log requested profile and delivered first-frame dimensions separately so regressions do not get hidden by successful audio/video connection.
+- If testing another stream-protocol patch, log requested profile, first-frame dimensions, later frame-dimension changes, and delivered steady-state dimensions separately so regressions do not get hidden by successful audio/video connection.
 
 ## Remote Apple TV Development Workflow
 
@@ -51,7 +53,7 @@ xcodebuild -project XboxTV.xcodeproj -scheme Xbox -configuration Release -destin
 - Install the built app through CoreDevice:
 
 ```sh
-xcrun devicectl device install app --device <devicectl-apple-tv-device-id> <DerivedData>/Build/Products/Release-appletvos/Xbox.app
+xcrun devicectl device install app --device <devicectl-apple-tv-device-id> <DerivedData>/Build/Products/Release-appletvos/XboxTV.app
 ```
 
 - Relaunch with live stdout/stderr attached:
@@ -61,7 +63,7 @@ xcrun devicectl device process launch --device <devicectl-apple-tv-device-id> --
 ```
 
 - CoreDevice and Xcode destination identifiers are local machine/device state. Re-discover them from live Xcode/devicectl state when a command fails instead of hard-coding them as repo truth.
-- If a `devicectl --console` session is no longer needed, detach by killing the local `devicectl device process launch ... --console au.adamcoulter.xbox` process. That detaches the local console and does not intentionally stop the already-running app on the Apple TV.
+- If a `devicectl --console` session is no longer needed, prefer ending the stream/app cleanly before detaching. Killing the local `devicectl device process launch ... --console au.adamcoulter.xbox` process has terminated the app with signal 15 in live testing, so do not rely on it as a non-disruptive console detach.
 - If a stream is active, prefer the app's clean stop path before relaunching: hold L3 + R3 or otherwise use the stream teardown path so Microsoft-side sessions are not intentionally orphaned.
 - Xcode UI control is part of the working method. When command-line signing/provisioning cannot create or repair profiles, use the Xcode UI via desktop/app control to select the team, register the Apple TV, accept managed-profile prompts, and retry the build/deploy loop. Keep Apple account/team IDs in `Config/LocalSigning.xcconfig` or local Xcode state; do not commit personal signing state.
 - The same UI-control path is valid for performance instrumentation. Use Xcode/Instruments on the physical Apple TV when needed, usually from a Release/Profile-style device build, then ask the user to perform the couch interaction being measured while Codex captures and interprets SwiftUI, Animation Hitches, Time Profiler, or related traces.
@@ -136,14 +138,14 @@ xcrun devicectl device process launch --device <devicectl-apple-tv-device-id> --
 - Video is rendered through a minimal direct `RTCVideoTrack` to `AVSampleBufferDisplayLayer` path in `DirectSampleBufferVideoRenderer`. It accepts WebRTC `RTCCVPixelBuffer` frames, wraps them in display-immediate `CMSampleBuffer`s, and enqueues them directly into the sample-buffer display layer.
 - XboxTV intentionally does not include Stratix's MetalFX/upscaler/frame-interpolation renderer ladder, renderer settings, or diagnostics overlay.
 - `RTCMTLVideoView` is not the active video path. Device testing showed xCloud could deliver non-black decoded `RTCCVPixelBuffer` frames while the `RTCMTLVideoView` surface stayed black on Apple TV; the direct sample-buffer display path fixed video output.
-- The active stream profile is hard-coded for the living-room setup: Microsoft-returned `australiaeast` xCloud region, 2560x1440 target stream/control/message dimensions, explicit xCloud user-requested resolution alias `1440`, 4096x2160 `X-MS-Device-Info` display dimensions for the Microsoft TV/HQ eligibility signal, 60 fps preference, H.264 preferred by SDP/codec ordering, stereo Opus audio, 48 kHz tvOS playback audio, IPv6 ICE preference, and no app-side bitrate cap. The server may still deliver a lower frame size for a specific session; diagnostics record the delivered frame dimensions.
+- The active stream profile is hard-coded for the living-room setup: Microsoft-returned `australiaeast` xCloud region, 2560x1440 target stream/control/message dimensions, explicit xCloud user-requested resolution alias `1440`, browser-like `play.xbox.com` / Chrome / macOS `X-MS-Device-Info` with `3024x1964` display dimensions, 60 fps preference, H.264 preferred by SDP/codec ordering, stereo Opus audio, 48 kHz tvOS playback audio, IPv6 ICE preference, and no app-side bitrate cap. The server may temporarily deliver a lower frame size during startup before promoting; diagnostics record first-frame, frame-transition, and periodic delivered dimensions.
 - Controller input uses `GameController` extended gamepads, disables bound system gestures while streaming, coalesces input into xCloud binary gamepad packets, sends input at an 8 ms flush cadence, and routes vibration reports back through controller haptics where available.
 - Input packets are encoded against the negotiated xCloud legacy input protocol version returned in the SDP answer. Client metadata is sent only when the server-selected input version supports it, and frame metadata/gamepad packet headers switch between legacy byte flags and current word flags as required.
 - xCloud data channels are `message`, `control`, `input`, and `chat`, with protocol names matching Microsoft's WebRTC expectations. Message/control handshakes are staged before input starts.
 - Remote ICE application skips Xbox's `end-of-candidates` sentinel, trims candidate SDP before handing it to WebRTC, retries rejected candidates without `sdpMid`, and continues past individual candidate failures as long as at least one usable remote candidate is applied.
 - The stream UI treats the first sample-buffer enqueue as the visual connection point. A peer-connection `.connected` callback alone must not hide the loading surface because audio/data can connect before video frames render.
 - The xCloud message channel handshake is still the preferred gate for control/input startup, but the app has a short diagnostic fallback that starts the control/input protocol if the message handshake does not arrive. This avoids an audio-only black-screen deadlock and logs the fallback explicitly.
-- Loading UX is a native full-screen tvOS surface over the selected game's 16:9 landscape/hero artwork when available, with system `ProgressView`, large centered status text, and no custom overlay controls. If an old cached card lacks `backgroundURL`, stream startup rehydrates the selected product after auth and updates the loading background when wide art is found.
+- Loading UX is a native full-screen tvOS surface over the selected game's 16:9 landscape/hero artwork when available, with system `ProgressView` and large centered status text inside a rounded Liquid Glass panel. If an old cached card lacks `backgroundURL`, stream startup rehydrates the selected product after auth and updates the loading background when wide art is found.
 - Each stream attempt writes a redacted latest-attempt diagnostic trail to `Library/Caches/stream-diagnostics.jsonl` and prints the same event names to stdout when launched with an attached console. The trace records phase changes, server states, wait-time HTTP status/JSON shape/decoded estimate, stream-configuration shape, SDP/ICE counts, negotiated channel versions, WebRTC state changes, data-channel state changes, message/control protocol milestones, input server metadata dimensions, video track attachment, direct-renderer buffer format, first sample-buffer enqueue, frame-size/luma probes, failures, and clean-stop events; it must not log tokens, raw SDP, raw ICE candidate addresses, raw wait-time payloads, or controller input payloads.
 
 ## Auth and Persistence

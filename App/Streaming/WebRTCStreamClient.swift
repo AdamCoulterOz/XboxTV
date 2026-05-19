@@ -2,12 +2,8 @@ import AVFoundation
 import Foundation
 import SwiftUI
 import UIKit
-
-#if WEBRTC_AVAILABLE
 @preconcurrency import WebRTC
-#endif
 
-#if WEBRTC_AVAILABLE
 final class WebRTCStreamClient: NSObject, @unchecked Sendable {
     // WebRTC invokes delegates on internal background queues. Mutable connection state is guarded
     // by `stateLock`; UIKit video attachment is hopped back to the main queue.
@@ -247,7 +243,9 @@ final class WebRTCStreamClient: NSObject, @unchecked Sendable {
         guard let channel else {
             throw StreamError.webRTC("Data channel \(kind.rawValue) is unavailable.")
         }
-        _ = channel.sendData(RTCDataBuffer(data: data, isBinary: false))
+        guard channel.sendData(RTCDataBuffer(data: data, isBinary: false)) else {
+            throw StreamError.webRTC("Data channel \(kind.rawValue) rejected a \(data.count)-byte text packet.")
+        }
     }
 
     func close() async {
@@ -521,4 +519,3 @@ struct StreamVideoSurface: UIViewRepresentable {
 
     func updateUIView(_ uiView: DirectSampleBufferVideoView, context: Context) {}
 }
-#endif

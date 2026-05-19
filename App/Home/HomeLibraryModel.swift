@@ -1,6 +1,6 @@
+import CoreGraphics
 import Foundation
 import Observation
-import SwiftUI
 
 enum HomeShelfLayout {
     static let horizontalInset: CGFloat = 20
@@ -383,7 +383,6 @@ private struct HomeSnapshotCard: Codable {
             tileURL: tileURL,
             posterURL: posterURL,
             backgroundURL: backgroundURL,
-            colors: [.gray],
             shortDescription: shortDescription,
             publisherName: publisherName,
             developerName: developerName,
@@ -409,7 +408,6 @@ private struct LegacyJumpBackInCard: Decodable {
             tileURL: nil,
             posterURL: posterURL,
             backgroundURL: nil,
-            colors: [.gray],
             shortDescription: nil,
             publisherName: nil,
             developerName: nil,
@@ -484,7 +482,6 @@ actor XboxCatalogService {
                 tileURL: product?.tileURL,
                 posterURL: product?.posterURL,
                 backgroundURL: product?.backgroundURL,
-                colors: [.green, .cyan, .blue],
                 shortDescription: product?.shortDescription,
                 publisherName: product?.publisherName,
                 developerName: product?.developerName,
@@ -623,7 +620,6 @@ actor XboxCatalogService {
                 tileURL: representative.tileURL,
                 posterURL: representative.posterURL,
                 backgroundURL: representative.backgroundURL,
-                colors: [.gray],
                 shortDescription: representative.shortDescription,
                 publisherName: representative.publisherName,
                 developerName: representative.developerName,
@@ -1046,15 +1042,8 @@ private struct CloudTitlesResponse: Decodable {
 }
 
 private struct CloudTitle: Decodable {
-    let titleID: String?
     let details: Details?
     let titleHistory: TitleHistory?
-
-    enum CodingKeys: String, CodingKey {
-        case titleID = "titleId"
-        case details
-        case titleHistory
-    }
 
     struct Details: Decodable {
         let productID: String?

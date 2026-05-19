@@ -543,48 +543,6 @@ struct GameShelf: Equatable, Identifiable {
         title == "Jump Back In"
     }
 
-    static let sampleSections: [GameShelf] = [
-        GameShelf(
-            title: "Jump Back In",
-            cardSize: CGSize(width: 370, height: 555),
-            spacing: 36,
-            showsArtworkText: false,
-            showsCaption: false,
-            items: GameCard.samples
-        ),
-        GameShelf(
-            title: "Recently Added",
-            cardSize: HomeShelfLayout.squareCardSize,
-            spacing: 30,
-            showsArtworkText: false,
-            showsCaption: true,
-            items: GameCard.samples.rotated(by: 2)
-        ),
-        GameShelf(
-            title: "Popular",
-            cardSize: HomeShelfLayout.squareCardSize,
-            spacing: 30,
-            showsArtworkText: false,
-            showsCaption: true,
-            items: GameCard.samples.rotated(by: 4)
-        ),
-        GameShelf(
-            title: "Action Adventure",
-            cardSize: HomeShelfLayout.squareCardSize,
-            spacing: 30,
-            showsArtworkText: false,
-            showsCaption: true,
-            items: GameCard.samples.rotated(by: 6)
-        ),
-        GameShelf(
-            title: "Family Friendly",
-            cardSize: HomeShelfLayout.squareCardSize,
-            spacing: 30,
-            showsArtworkText: false,
-            showsCaption: true,
-            items: GameCard.samples.rotated(by: 8)
-        )
-    ]
 }
 
 struct GameCard: Equatable, Hashable, Identifiable {
@@ -595,7 +553,6 @@ struct GameCard: Equatable, Hashable, Identifiable {
     let tileURL: URL?
     let posterURL: URL?
     let backgroundURL: URL?
-    let colors: [Color]
     let shortDescription: String?
     let publisherName: String?
     let developerName: String?
@@ -706,18 +663,6 @@ struct GameCard: Equatable, Hashable, Identifiable {
             ?? variants.map(\.productID).first(where: { $0.nonEmptyTrimmed != nil })
     }
 
-    static let samples: [GameCard] = [
-        GameCard(id: "sample-halo", title: "Halo: The Master Chief Collection", eyebrow: "Resume", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.green, .cyan, .blue], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-forza", title: "Forza Horizon 5", eyebrow: "Recently played", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.pink, .orange, .yellow], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-doom", title: "Doom: The Dark Ages", eyebrow: "Game Pass", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.red, .orange, .black], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-sea-of-thieves", title: "Sea of Thieves", eyebrow: "Cloud gaming", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.teal, .blue, .indigo], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-minecraft-dungeons", title: "Minecraft Dungeons", eyebrow: "Family friendly", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.green, .mint, .brown], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-indiana-jones", title: "Indiana Jones", eyebrow: "Adventure", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.brown, .orange, .yellow], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-avowed", title: "Avowed", eyebrow: "Popular", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.purple, .indigo, .cyan], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-psychonauts-2", title: "Psychonauts 2", eyebrow: "Recently added", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.purple, .pink, .orange], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-ori", title: "Ori and the Will of the Wisps", eyebrow: "Family friendly", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.blue, .cyan, .white], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: []),
-        GameCard(id: "sample-gears-5", title: "Gears 5", eyebrow: "Action adventure", lastPlayedAt: nil, tileURL: nil, posterURL: nil, backgroundURL: nil, colors: [.red, .gray, .black], shortDescription: nil, publisherName: nil, developerName: nil, releaseDate: nil, platforms: [], variants: [], editionReferences: [])
-    ]
 }
 
 struct GameCardVariant: Codable, Equatable, Hashable, Sendable {
@@ -730,14 +675,6 @@ struct GameCardVariant: Codable, Equatable, Hashable, Sendable {
 struct GameEditionReference: Codable, Equatable, Hashable, Sendable {
     let productID: String
     let title: String
-}
-
-private extension Array {
-    func rotated(by offset: Int) -> [Element] {
-        guard isEmpty == false else { return self }
-        let index = offset % count
-        return Array(self[index...]) + Array(self[..<index])
-    }
 }
 
 private extension Array where Element == String {

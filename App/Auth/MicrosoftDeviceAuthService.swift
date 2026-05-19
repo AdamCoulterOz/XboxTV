@@ -325,12 +325,6 @@ private struct GssvLoginResponse: Decodable {
         let baseURI: String
     }
 
-    var defaultRegionBaseURI: String? {
-        let region = offeringSettings?.regions?.first(where: { $0.isDefault == true })
-            ?? offeringSettings?.regions?.first
-        return region?.baseUri
-    }
-
     var availableRegionNames: [String] {
         offeringSettings?.regions?.compactMap(\.resolvedName) ?? []
     }

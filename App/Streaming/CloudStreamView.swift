@@ -12,14 +12,10 @@ struct CloudStreamView: View {
 
     var body: some View {
         ZStack {
-#if WEBRTC_AVAILABLE
             StreamVideoSurface(client: model.webRTC)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
                 .background(.black)
-#else
-            Color.black.ignoresSafeArea()
-#endif
 
             if model.phase != .connected {
                 StreamLoadingView(
@@ -60,51 +56,87 @@ private struct StreamLoadingView: View {
         ZStack {
             loadingBackground
 
-            VStack(spacing: 28) {
-                Spacer()
+            loadingPanel
+        }
+    }
 
-                ProgressView()
-                    .controlSize(.large)
-                    .opacity(phase.isFailure ? 0 : 1)
-
-                VStack(spacing: 12) {
-                    Text(phase.title)
-                        .font(.system(size: 48, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.92))
-
-                    Text(request.title)
-                        .font(.system(size: 30, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.68))
-                        .lineLimit(1)
-
-                    Text(phase.detail)
-                        .font(.system(size: 25, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.52))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .frame(maxWidth: 820)
+    @ViewBuilder
+    private var loadingPanel: some View {
+        if #available(tvOS 26.0, *) {
+            panelContent
+                .padding(.horizontal, 64)
+                .padding(.vertical, 48)
+                .frame(maxWidth: 980)
+                .glassEffect(.regular, in: .rect(cornerRadius: 44))
+                .padding(.horizontal, 90)
+        } else {
+            panelContent
+                .padding(.horizontal, 64)
+                .padding(.vertical, 48)
+                .frame(maxWidth: 980)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 44, style: .continuous)
+                        .stroke(.white.opacity(0.16), lineWidth: 1)
                 }
+                .padding(.horizontal, 90)
+        }
+    }
 
-                if canDismiss {
-                    Button {
-                        onDismiss()
-                    } label: {
-                        Label("Back to Xbox", systemImage: "chevron.left")
-                            .font(.system(size: 28, weight: .semibold))
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 8)
-                }
+    private var panelContent: some View {
+        VStack(spacing: 28) {
+            ProgressView()
+                .controlSize(.large)
+                .opacity(phase.isFailure ? 0 : 1)
 
-                Spacer()
+            VStack(spacing: 12) {
+                Text(phase.title)
+                    .font(.system(size: 48, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
 
-                Text("Hold L3 + R3 to end the stream cleanly")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.34))
-                    .padding(.bottom, 54)
-                    .opacity(phase.isFailure ? 0 : 1)
+                Text(request.title)
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.68))
+                    .lineLimit(1)
+
+                Text(phase.detail)
+                    .font(.system(size: 25, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.58))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .frame(maxWidth: 820)
             }
-            .padding(.horizontal, 90)
+
+            if canDismiss {
+                dismissButton
+                    .padding(.top, 8)
+            }
+
+            Text("Hold L3 + R3 to end the stream cleanly")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(.white.opacity(0.40))
+                .opacity(phase.isFailure ? 0 : 1)
+        }
+    }
+
+    @ViewBuilder
+    private var dismissButton: some View {
+        if #available(tvOS 26.0, *) {
+            Button {
+                onDismiss()
+            } label: {
+                Label("Back to Xbox", systemImage: "chevron.left")
+                    .font(.system(size: 28, weight: .semibold))
+            }
+            .buttonStyle(.glassProminent)
+        } else {
+            Button {
+                onDismiss()
+            } label: {
+                Label("Back to Xbox", systemImage: "chevron.left")
+                    .font(.system(size: 28, weight: .semibold))
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 
@@ -135,9 +167,7 @@ private struct StreamLoadingView: View {
 @Observable
 final class CloudStreamModel {
     let request: StreamLaunchRequest
-#if WEBRTC_AVAILABLE
     let webRTC = WebRTCStreamClient()
-#endif
 
     private(set) var phase: StreamStartupPhase = .idle
     private(set) var shouldDismiss = false
@@ -173,7 +203,6 @@ final class CloudStreamModel {
     init(request: StreamLaunchRequest) {
         self.request = request
         backgroundArtworkURL = request.backgroundArtworkURL
-#if WEBRTC_AVAILABLE
         webRTC.onConnectionStateChange = { [weak self] state in
             Task { @MainActor in
                 self?.trace("peer.connection.state", ["state": state.rawValue])
@@ -209,11 +238,9 @@ final class CloudStreamModel {
                 }
             }
         }
-#endif
     }
 
     func start() async {
-#if WEBRTC_AVAILABLE
         guard didStart == false else { return }
         didStart = true
         await diagnostics.reset()
@@ -388,9 +415,6 @@ final class CloudStreamModel {
                 await teardown(notifyServer: true)
             }
         }
-#else
-        phase = .failed("This build was not linked with WebRTC.")
-#endif
     }
 
     func stop() async {
@@ -450,10 +474,8 @@ final class CloudStreamModel {
         controlChannel = nil
         inputChannel = nil
         messageChannel = nil
-#if WEBRTC_AVAILABLE
         webRTC.onFrameMetadata = nil
         await webRTC.close()
-#endif
         if notifyServer, let api, let sessionPath {
             trace("session.stop.sending")
             try? await api.stopSession(sessionPath: sessionPath)
@@ -521,7 +543,6 @@ final class CloudStreamModel {
     private func handleDataChannelOpen(_ channel: DataChannelKind) async {
         switch channel {
         case .message:
-#if WEBRTC_AVAILABLE
             let messageChannel = MessageChannel(
                 client: webRTC,
                 dimensions: profile.dimensions,
@@ -543,7 +564,6 @@ final class CloudStreamModel {
             )
             self.messageChannel = messageChannel
             await messageChannel.onOpen()
-#endif
         case .control:
             controlDataChannelOpen = true
             scheduleProtocolStartupFallbackIfNeeded()
@@ -579,7 +599,6 @@ final class CloudStreamModel {
 
     private func startDeferredChannelsIfReady() async {
         guard messageHandshakeCompleted || allowProtocolStartupBeforeMessageHandshake else { return }
-#if WEBRTC_AVAILABLE
         if controlDataChannelOpen, controlStarted == false {
             let channel = controlChannel ?? ControlChannel(
                 client: webRTC,
@@ -619,7 +638,6 @@ final class CloudStreamModel {
             inputStarted = true
             await channel.onOpen()
         }
-#endif
     }
 
     private func scheduleProtocolStartupFallbackIfNeeded() {
@@ -672,7 +690,6 @@ final class CloudStreamModel {
         var lastLoggedState: PeerConnectionState?
         var lastLogDate = Date.distantPast
         while Date() < deadline {
-#if WEBRTC_AVAILABLE
             let state = webRTC.currentConnectionState()
             if state == .connected { return }
             if state == .failed || state == .closed || state == .disconnected {
@@ -683,7 +700,6 @@ final class CloudStreamModel {
                 lastLoggedState = state
                 lastLogDate = Date()
             }
-#endif
             try await Task.sleep(for: .milliseconds(250))
         }
         throw StreamError.timedOut("Timed out waiting for the WebRTC connection.")

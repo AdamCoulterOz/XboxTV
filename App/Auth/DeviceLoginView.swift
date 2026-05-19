@@ -134,6 +134,8 @@ private struct DeviceCodePanel: View {
 }
 
 private struct QRCodeImage: View {
+    private static let context = CIContext()
+
     let text: String
 
     var body: some View {
@@ -158,6 +160,6 @@ private struct QRCodeImage: View {
         filter.setValue("M", forKey: "inputCorrectionLevel")
         guard let output = filter.outputImage else { return nil }
         let scaled = output.transformed(by: CGAffineTransform(scaleX: 14, y: 14))
-        return CIContext().createCGImage(scaled, from: scaled.extent)
+        return Self.context.createCGImage(scaled, from: scaled.extent)
     }
 }

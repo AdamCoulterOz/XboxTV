@@ -10,6 +10,7 @@ XboxTV owns a clean native tvOS app for Apple TV Xbox cloud-gaming experiments.
 - XcodeGen spec: `project.yml`
 - Signing config: tracked `Config/Signing.xcconfig`, with local developer team state in gitignored `Config/LocalSigning.xcconfig`.
 - App target: `Xbox`
+- User-visible app name: `Xbox TV`
 - Bundle identifier: `au.adamcoulter.xbox`
 - App icon/top shelf brand assets: `Resources/Assets.xcassets/App Icon & Top Shelf Image.brandassets`
 - Microsoft device-code sign-in screen and service under `App/Auth`.
@@ -29,10 +30,11 @@ XboxTV owns a clean native tvOS app for Apple TV Xbox cloud-gaming experiments.
 - Home may call Microsoft identity, Xbox auth, xCloud GSSV, xCloud title MRU, Game Pass catalog, and Microsoft-hosted artwork URLs for the signed-in Apple TV user.
 - Stream launch may call Microsoft identity for a Passport console-transfer token, xCloud session start/state/waittime/configuration/connect/SDP/ICE/keepalive endpoints, and must call the xCloud session stop endpoint when ending a stream.
 - Stream launch writes a redacted latest-attempt diagnostic trace to `Library/Caches/stream-diagnostics.jsonl`. The trace is an operational debugging artifact only and must not contain tokens, raw SDP, raw ICE candidate addresses, or controller input payloads.
+- WebRTC is a mandatory build and runtime dependency. XboxTV does not support a no-WebRTC streaming mode.
 - Controller input is captured through `GameController` only while the stream surface is active; holding L3 + R3 is the current clean-exit controller contract.
 - Streaming requests the hard-coded Apple TV profile through xCloud's session-start/device-info headers, message-channel dimensions, control-channel video preference, and control-channel resolution alias. Do not expose this as settings until a specific user-facing choice is validated.
 - Input packets must follow the input protocol version negotiated in the SDP answer; do not assume the newest binary header shape unless the server selected that version.
-- Diagnostics must distinguish requested stream dimensions from delivered frame dimensions. A connected stream at lower resolution is not equivalent to satisfying the requested profile.
+- Diagnostics must distinguish requested stream dimensions from delivered frame dimensions over time. A connected stream at lower startup resolution is not equivalent to steady-state failure or success; frame-dimension transitions are part of the streaming contract.
 - WebRTC video renders through XboxTV's minimal direct sample-buffer display path: `RTCVideoTrack` emits `RTCCVPixelBuffer` frames, the app wraps them as display-immediate `CMSampleBuffer`s, and `AVSampleBufferDisplayLayer` presents them.
 - No app-side upscaler, frame interpolation, MetalFX path, renderer ladder, renderer settings UI, or diagnostics overlay is part of the current interface.
 - Library page content is intentionally empty until explicitly added.

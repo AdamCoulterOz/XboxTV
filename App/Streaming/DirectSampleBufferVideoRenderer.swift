@@ -3,8 +3,6 @@ import UIKit
 @preconcurrency import AVFoundation
 @preconcurrency import CoreMedia
 @preconcurrency import CoreVideo
-
-#if WEBRTC_AVAILABLE
 @preconcurrency import WebRTC
 
 final class DirectSampleBufferVideoView: UIView {
@@ -49,6 +47,7 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
     private var didReportFirstFrame = false
     private var didReportFirstEnqueue = false
     private var didReportBufferType = false
+    private var lastReportedFrameDimensions: StreamDimensions?
 
     var onDiagnosticEvent: ((String, [String: String]) -> Void)?
     var onFirstFrameDisplayed: (() -> Void)?
@@ -72,6 +71,7 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
             didReportFirstFrame = false
             didReportFirstEnqueue = false
             didReportBufferType = false
+            lastReportedFrameDimensions = nil
             return displayLayer
         }
         guard let layer else { return }
@@ -126,8 +126,12 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
     }
 
     private func reportFrameIfNeeded(frame: RTCVideoFrame, pixelBuffer: CVPixelBuffer, frameNumber: Int) {
-        if didReportBufferType == false {
+        let shouldReportBufferType = stateLock.withLock { () -> Bool in
+            guard didReportBufferType == false else { return false }
             didReportBufferType = true
+            return true
+        }
+        if shouldReportBufferType {
             onDiagnosticEvent?("webrtc.directRenderer.bufferType", [
                 "type": "RTCCVPixelBuffer",
                 "pixelFormat": pixelFormatName(CVPixelBufferGetPixelFormatType(pixelBuffer)),
@@ -136,7 +140,21 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
             ])
         }
 
-        guard frameNumber == 1 || frameNumber == 120 else { return }
+        let dimensions = StreamDimensions(width: Int(frame.width), height: Int(frame.height))
+        let report = stateLock.withLock { () -> (event: String, previous: StreamDimensions?)? in
+            let previous = lastReportedFrameDimensions
+            if previous != dimensions {
+                lastReportedFrameDimensions = dimensions
+                return (
+                    previous == nil ? "webrtc.directRenderer.firstFrame" : "webrtc.directRenderer.frameDimensionsChanged",
+                    previous
+                )
+            }
+            guard frameNumber == 120 || frameNumber % 600 == 0 else { return nil }
+            return ("webrtc.directRenderer.frameProbe", previous)
+        }
+        guard let report else { return }
+
         var fields = [
             "frame": "\(frameNumber)",
             "rtpTimestamp": "\(UInt32(bitPattern: frame.timeStamp))",
@@ -146,11 +164,12 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
             "pixelHeight": "\(CVPixelBufferGetHeight(pixelBuffer))",
             "pixelFormat": pixelFormatName(CVPixelBufferGetPixelFormatType(pixelBuffer))
         ]
+        if let previous = report.previous, report.event == "webrtc.directRenderer.frameDimensionsChanged" {
+            fields["previousWidth"] = "\(previous.width)"
+            fields["previousHeight"] = "\(previous.height)"
+        }
         fields.merge(lumaSample(frame: frame), uniquingKeysWith: { current, _ in current })
-        onDiagnosticEvent?(
-            frameNumber == 1 ? "webrtc.directRenderer.firstFrame" : "webrtc.directRenderer.frameProbe",
-            fields
-        )
+        onDiagnosticEvent?(report.event, fields)
     }
 
     private func makeSampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
@@ -249,7 +268,13 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
                 self.pendingFrame = nil
                 return (pendingFrame, displayLayer, droppedPendingFrameCount)
             }
-            guard let frame = next.0, let layer = next.1 else { return }
+            guard let frame = next.0, let layer = next.1 else {
+                stateLock.withLock {
+                    enqueueDrainScheduled = false
+                }
+                onDiagnosticEvent?("webrtc.directRenderer.displayLayerMissing", [:])
+                return
+            }
 
             let renderer = layer.sampleBufferRenderer
             if renderer.status == .failed {
@@ -349,4 +374,3 @@ final class DirectSampleBufferVideoRenderer: NSObject, RTCVideoRenderer, @unchec
         return "\(format)"
     }
 }
-#endif

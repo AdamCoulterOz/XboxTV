@@ -19,7 +19,7 @@ actor XCloudStreamAPI {
 
     func startCloudStream(titleID: String) async throws -> StreamSessionStartResponse {
         let body = StartStreamBody(
-            clientSessionId: UUID().uuidString.lowercased(),
+            clientSessionId: Self.makeClientSessionID(),
             titleId: titleID,
             systemUpdateGroup: "",
             settings: StreamSettings(profile: profile),
@@ -311,7 +311,6 @@ actor XCloudStreamAPI {
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("XboxComBrowser", forHTTPHeaderField: "X-Gssv-Client")
         request.setValue(deviceInfo, forHTTPHeaderField: "X-MS-Device-Info")
         request.setValue("Bearer \(credentials.gsToken)", forHTTPHeaderField: "Authorization")
         return request
@@ -342,13 +341,7 @@ actor XCloudStreamAPI {
     }
 
     private var fallbackRegionNames: [String] {
-        if let regionName = credentials.regionName?.trimmingCharacters(in: .whitespacesAndNewlines),
-           regionName.isEmpty == false {
-            return [regionName]
-        }
-        guard let host = URL(string: credentials.host)?.host else { return [] }
-        guard let region = host.split(separator: ".").first, region != "xgpuweb" else { return [] }
-        return [String(region)]
+        []
     }
 
     private func parseSDPResponse(data: Data, response: URLResponse) throws -> StreamSDPAnswer? {
@@ -415,9 +408,13 @@ actor XCloudStreamAPI {
 
     private static func makeDeviceInfo(profile: AppleTVStreamProfile) -> String {
         """
-        {"appInfo":{"env":{"clientAppId":"www.xbox.com","clientAppType":"browser","clientAppVersion":"26.1.97","clientSdkVersion":"10.3.7","httpEnvironment":"prod","sdkInstallId":""}},"dev":{"hw":{"make":"Microsoft","model":"unknown","sdktype":"web"},"os":{"name":"\(profile.clientOSName)","ver":"22631.2715","platform":"desktop"},"displayInfo":{"dimensions":{"widthInPixels":\(profile.deviceInfoDisplayDimensions.width),"heightInPixels":\(profile.deviceInfoDisplayDimensions.height)},"pixelDensity":{"dpiX":1,"dpiY":1}},"browser":{"browserName":"chrome","browserVersion":"140.0.3485.54"}}}
+        {"appInfo":{"env":{"clientAppId":"play.xbox.com","clientAppType":"browser","clientSdkVersion":"placeholder","httpEnvironment":"prod","sdkInstallId":""}},"dev":{"displayInfo":{"dimensions":{"heightInPixels":\(profile.deviceInfoDisplayDimensions.height),"widthInPixels":\(profile.deviceInfoDisplayDimensions.width)},"pixelDensity":{"dpiX":1,"dpiY":1}},"browser":{"browserName":"chrome","browserVersion":"\(profile.clientBrowserVersion)"},"hw":{"make":"\(profile.clientHardwareMake)","model":"unknown","platformType":"desktop","sdkType":"web"},"os":{"name":"\(profile.clientOSName)","ver":"\(profile.clientOSVersion)","platform":"desktop"}}}
         """
         .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func makeClientSessionID() -> String {
+        String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(22))
     }
 
     private static func jsonObject(from data: Data) throws -> Any {
@@ -591,10 +588,8 @@ private struct StartStreamBody: Encodable {
 
 private struct StreamSettings: Encodable {
     let nanoVersion = "V3;WebrtcTransport.dll"
-    let enableOptionalDataCollection = false
     let enableTextToSpeech = false
     let highContrast = 0
-    let magnifier = 0
     let locale: String
     let useIceConnection = false
     let timezoneOffsetMinutes: Int

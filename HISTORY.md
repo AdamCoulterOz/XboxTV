@@ -183,3 +183,21 @@ The workflow explicitly keeps Stratix separate as the reference install and keep
 ## 2026-05-17 - Local Signing Indirection
 
 Moved the Apple Developer team id out of the tracked Xcode project and XcodeGen spec. The project now references tracked `Config/Signing.xcconfig`, which optionally includes gitignored `Config/LocalSigning.xcconfig` so the local Apple TV deploy loop keeps working without publishing personal signing state.
+
+## 2026-05-17 - Browser-Shaped 1440p Promotion Path
+
+Captured a live Cyberpunk 2077 `play.xbox.com` stream through the Codex Chrome Extension after the DevTools bridge attached to a separate blank Chrome instance. The integrated extension confirmed the real logged-in browser tab was receiving 2560x1440 video frames while the Xbox quality overlay reported 1440p.
+
+Aligned XboxTV's xCloud session-start profile with the current web client shape: `play.xbox.com` app id, placeholder SDK version, Chrome browser metadata, macOS/Apple hardware metadata, `3024x1964` display dimensions, 22-character client session ids, empty fallback regions, no `X-Gssv-Client` header, and the current minimal web settings body. The app still sends the explicit 2560x1440 message/control dimensions and `1440` resolution alias after WebRTC data channels open.
+
+Added direct-renderer diagnostics for delivered frame-dimension transitions, not just first-frame probes. A fresh Cyberpunk 2077 Apple TV run reproduced the browser-style behavior: the stream delivered a 2560x1440 first frame, immediately demoted to 1920x1080 on frame 2, then promoted back to 2560x1440 at frame 2383 and stayed 1440p through later probes.
+
+During cleanup, killing the local `devicectl --console` process terminated the app with signal 15 rather than detaching harmlessly. XboxTV was relaunched afterward, and the remote workflow notes now treat console detach as disruptive unless proven otherwise.
+
+## 2026-05-18 - WebRTC Made Mandatory
+
+Removed the `WEBRTC_AVAILABLE` compile-time fallback path. XboxTV's purpose is streaming through xCloud WebRTC, so a build without the vendored WebRTC framework is invalid and should fail at build time rather than presenting a black non-streaming surface at runtime.
+
+## 2026-05-19 - User-Visible App Name
+
+Changed the user-visible tvOS app name from `Xbox` to `Xbox TV` because `Xbox` is reserved. The build product remains `XboxTV.app`, the target remains `Xbox`, and the bundle identifier remains `au.adamcoulter.xbox`.

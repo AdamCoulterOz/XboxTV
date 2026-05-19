@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "7EA560C9F9DF521F3BE5FB16"
-               BuildableName = "Xbox.app"
+               BuildableName = "XboxTV.app"
                BlueprintName = "Xbox"
                ReferencedContainer = "container:XboxTV.xcodeproj">
             </BuildableReference>
@@ -33,7 +33,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "7EA560C9F9DF521F3BE5FB16"
-            BuildableName = "Xbox.app"
+            BuildableName = "XboxTV.app"
             BlueprintName = "Xbox"
             ReferencedContainer = "container:XboxTV.xcodeproj">
          </BuildableReference>
@@ -58,7 +58,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "7EA560C9F9DF521F3BE5FB16"
-            BuildableName = "Xbox.app"
+            BuildableName = "XboxTV.app"
             BlueprintName = "Xbox"
             ReferencedContainer = "container:XboxTV.xcodeproj">
          </BuildableReference>
@@ -77,7 +77,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "7EA560C9F9DF521F3BE5FB16"
-            BuildableName = "Xbox.app"
+            BuildableName = "XboxTV.app"
             BlueprintName = "Xbox"
             ReferencedContainer = "container:XboxTV.xcodeproj">
          </BuildableReference>
